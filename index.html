@@ -60,7 +60,7 @@
 const SUPABASE_URL = "https://zggxmyunajwpbvzpbuek.supabase.co";
 const SUPABASE_KEY = "sb_publishable_1sMTPXODS5ITDE1v4c97MQ_DOut9fQD";
 
-const supabase = window.supabase.createClient(
+const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
@@ -69,7 +69,7 @@ async function ladeTruhen() {
     const status = document.getElementById("status");
     const tabelle = document.getElementById("truhen");
 
-    const { data, error } = await supabase
+    const { data, error } = await supabaseClient
         .from("chest_records")
         .select(`
             id,
