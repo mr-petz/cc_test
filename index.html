@@ -1,12 +1,122 @@
+
 <!DOCTYPE html>
 <html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ChestCounter</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #111827;
+            color: white;
+            margin: 0;
+            padding: 25px;
+        }
+        h1 { color: #fbbf24; }
+        .karte {
+            background: #1f2937;
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #1f2937;
+        }
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #374151;
+            text-align: left;
+        }
+        th { color: #fbbf24; }
+        .fehler { color: #f87171; }
+    </style>
 </head>
 <body>
-    <h1>ChestCounter</h1>
-    <p>Übersicht</p>
+
+<h1>ChestCounter</h1>
+<p>Truhenübersicht</p>
+
+<div class="karte">
+    <h2>Gespeicherte Truhen</h2>
+    <p id="status">Daten werden geladen ...</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Spieler</th>
+                <th>Truhe</th>
+                <th>Quelle</th>
+                <th>Zeit</th>
+            </tr>
+        </thead>
+        <tbody id="truhen"></tbody>
+    </table>
+</div>
+
+<script>
+const SUPABASE_URL = "https://zggxmyunajwpbvzpbuek.supabase.co";
+const SUPABASE_KEY = "sb_publishable_1sMTPXODS5ITDE1v4c97MQ_DOut9fQD";
+
+const supabase = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+async function ladeTruhen() {
+    const status = document.getElementById("status");
+    const tabelle = document.getElementById("truhen");
+
+    const { data, error } = await supabase
+        .from("chest_records")
+        .select(`
+            id,
+            chest_type,
+            source,
+            recorded_at,
+            players (
+                player_name
+            )
+        `)
+        .order("recorded_at", { ascending: false });
+
+    if (error) {
+        status.textContent = "Fehler: " + error.message;
+        status.className = "fehler";
+        return;
+    }
+
+    tabelle.innerHTML = "";
+
+    data.forEach(truhe => {
+        const zeile = document.createElement("tr");
+
+        const werte = [
+            truhe.players?.player_name || "Unbekannt",
+            truhe.chest_type,
+            truhe.source || "-",
+            truhe.recorded_at
+                ? new Date(truhe.recorded_at).toLocaleString("de-DE")
+                : "-"
+        ];
+
+        werte.forEach(wert => {
+            const zelle = document.createElement("td");
+            zelle.textContent = wert;
+            zeile.appendChild(zelle);
+        });
+
+        tabelle.appendChild(zeile);
+    });
+
+    status.textContent = data.length + " Truhen gefunden";
+}
+
+ladeTruhen();
+</script>
+
 </body>
 </html>
+
