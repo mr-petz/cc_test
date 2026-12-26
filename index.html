@@ -97,9 +97,7 @@ async function ladeTruhen() {
             truhe.players?.player_name || "Unbekannt",
             truhe.chest_type,
             truhe.source || "-",
-            truhe.recorded_at
-                ? new Date(truhe.recorded_at).toLocaleString("de-DE")
-                : "-"
+            truhe.points,
         ];
 
         werte.forEach(wert => {
