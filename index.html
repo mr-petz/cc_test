@@ -47,9 +47,8 @@
         <thead>
             <tr>
                 <th>Player</th>
-                <th>Chest</th>
-                <th>Souce</th>
-                <th>Points</th>
+                <th>Chests</th>
+                <th>Total Points</th>
             </tr>
         </thead>
         <tbody id="truhen"></tbody>
@@ -89,27 +88,49 @@ async function ladeTruhen() {
     }
 
     tabelle.innerHTML = "";
-
+    
+    // Spieler zusammenfassen
+    const spielerUebersicht = {};
+    
     data.forEach(truhe => {
-        const zeile = document.createElement("tr");
-
-        const werte = [
-            truhe.players?.player_name || "Unbekannt",
-            truhe.chest_type,
-            truhe.source || "-",
-            truhe.points,
-        ];
-
-        werte.forEach(wert => {
-            const zelle = document.createElement("td");
-            zelle.textContent = wert;
-            zeile.appendChild(zelle);
-        });
-
-        tabelle.appendChild(zeile);
+        const name = truhe.players?.player_name || "Unbekannt";
+    
+        if (!spielerUebersicht[name]) {
+            spielerUebersicht[name] = {
+                anzahl: 0,
+                punkte: 0
+            };
+        }
+    
+        spielerUebersicht[name].anzahl += 1;
+        spielerUebersicht[name].punkte += Number(truhe.points) || 0;
     });
-
-    status.textContent = data.length + " Truhen gefunden";
+    
+    // Spieler anzeigen
+    Object.entries(spielerUebersicht)
+        .sort((a, b) => b[1].punkte - a[1].punkte)
+        .forEach(([name, werte]) => {
+    
+            const zeile = document.createElement("tr");
+    
+            [
+                name,
+                werte.anzahl,
+                werte.punkte
+            ].forEach(wert => {
+                const zelle = document.createElement("td");
+                zelle.textContent = wert;
+                zeile.appendChild(zelle);
+            });
+    
+            tabelle.appendChild(zeile);
+        });
+    
+    status.textContent =
+        Object.keys(spielerUebersicht).length +
+        " Spieler gefunden | " +
+        data.length +
+        " Truhen insgesamt";
 }
 
 ladeTruhen();
