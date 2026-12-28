@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -14,28 +14,56 @@
             margin: 0;
             padding: 25px;
         }
+
         h1 { color: #fbbf24; }
+
+        .zeitstempel {
+            position: absolute;
+            top: 12px;
+            left: 25px;
+            color: #9ca3af;
+            font-size: 13px;
+        }
+
         .karte {
             background: #1f2937;
             padding: 18px;
             border-radius: 12px;
             margin-bottom: 20px;
         }
+
         table {
             width: 100%;
             border-collapse: collapse;
             background: #1f2937;
         }
+
         th, td {
             padding: 12px;
             border-bottom: 1px solid #374151;
             text-align: left;
         }
+
         th { color: #fbbf24; }
+
+        .punkte-rot {
+            color: #f87171;
+            font-weight: bold;
+        }
+
+        .punkte-gruen {
+            color: #4ade80;
+            font-weight: bold;
+        }
+
         .fehler { color: #f87171; }
     </style>
 </head>
 <body>
+
+<div class="zeitstempel" id="zeitstempel">
+    Letzte Speicherung: Wird geladen ...
+</div>
 
 <h1>ChestCounter</h1>
 <p>Truhenübersicht</p>
@@ -43,6 +71,7 @@
 <div class="karte">
     <h2>Gespeicherte Truhen</h2>
     <p id="status">Daten werden geladen ...</p>
+
     <table>
         <thead>
             <tr>
@@ -67,6 +96,7 @@ const supabaseClient = window.supabase.createClient(
 async function ladeTruhen() {
     const status = document.getElementById("status");
     const tabelle = document.getElementById("truhen");
+    const zeitstempel = document.getElementById("zeitstempel");
 
     const { data, error } = await supabaseClient
         .from("chest_records")
@@ -75,6 +105,7 @@ async function ladeTruhen() {
             chest_type,
             source,
             points,
+            recorded_at,
             players (
                 player_name
             )
@@ -88,44 +119,64 @@ async function ladeTruhen() {
     }
 
     tabelle.innerHTML = "";
-    
+
+    // Letzte Speicherung anzeigen
+    if (data.length > 0 && data[0].recorded_at) {
+        const datum = new Date(data[0].recorded_at);
+
+        zeitstempel.textContent =
+            "Letzte Speicherung: " +
+            datum.toLocaleString("de-DE");
+    } else {
+        zeitstempel.textContent = "Noch keine Speicherung";
+    }
+
     // Spieler zusammenfassen
     const spielerUebersicht = {};
-    
+
     data.forEach(truhe => {
         const name = truhe.players?.player_name || "Unbekannt";
-    
+
         if (!spielerUebersicht[name]) {
             spielerUebersicht[name] = {
                 anzahl: 0,
                 punkte: 0
             };
         }
-    
+
         spielerUebersicht[name].anzahl += 1;
         spielerUebersicht[name].punkte += Number(truhe.points) || 0;
     });
-    
+
     // Spieler anzeigen
     Object.entries(spielerUebersicht)
         .sort((a, b) => b[1].punkte - a[1].punkte)
         .forEach(([name, werte]) => {
-    
+
             const zeile = document.createElement("tr");
-    
-            [
-                name,
-                werte.anzahl,
-                werte.punkte
-            ].forEach(wert => {
-                const zelle = document.createElement("td");
-                zelle.textContent = wert;
-                zeile.appendChild(zelle);
-            });
-    
+
+            const spielerZelle = document.createElement("td");
+            spielerZelle.textContent = name;
+            zeile.appendChild(spielerZelle);
+
+            const anzahlZelle = document.createElement("td");
+            anzahlZelle.textContent = werte.anzahl;
+            zeile.appendChild(anzahlZelle);
+
+            const punkteZelle = document.createElement("td");
+            punkteZelle.textContent = werte.punkte.toLocaleString("de-DE");
+
+            if (werte.punkte < 10000) {
+                punkteZelle.className = "punkte-rot";
+            } else {
+                punkteZelle.className = "punkte-gruen";
+            }
+
+            zeile.appendChild(punkteZelle);
+
             tabelle.appendChild(zeile);
         });
-    
+
     status.textContent =
         Object.keys(spielerUebersicht).length +
         " Spieler gefunden | " +
@@ -134,8 +185,12 @@ async function ladeTruhen() {
 }
 
 ladeTruhen();
+
+// Dashboard alle 30 Sekunden aktualisieren
+setInterval(ladeTruhen, 30000);
+
 </script>
 
 </body>
 </html>
-
+```
