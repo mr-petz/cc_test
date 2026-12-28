@@ -5,48 +5,86 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ChestCounter</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
             background: #111827;
             color: white;
             margin: 0;
-            padding: 25px;
+            padding: clamp(10px, 2vw, 25px);
         }
 
-        h1 { color: #fbbf24; }
+        h1 {
+            color: #fbbf24;
+            font-size: clamp(22px, 3vw, 32px);
+            margin-top: 35px;
+        }
+
+        h2 {
+            font-size: clamp(17px, 2vw, 22px);
+        }
 
         .zeitstempel {
             position: absolute;
-            top: 12px;
-            left: 25px;
+            top: 10px;
+            left: clamp(10px, 2vw, 25px);
             color: #9ca3af;
-            font-size: 13px;
+            font-size: clamp(10px, 1.5vw, 13px);
         }
 
         .karte {
             background: #1f2937;
-            padding: 18px;
+            padding: clamp(10px, 2vw, 18px);
             border-radius: 12px;
             margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .suche {
+            width: 100%;
+            max-width: 350px;
+            padding: 11px 13px;
+            margin-bottom: 15px;
+            border: 1px solid #4b5563;
+            border-radius: 8px;
+            background: #111827;
+            color: white;
+            font-size: 15px;
+        }
+
+        .suche:focus {
+            outline: 2px solid #fbbf24;
+        }
+
+        .tabellen-container {
+            width: 100%;
+            overflow-x: auto;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
             background: #1f2937;
+            min-width: 280px;
         }
 
         th, td {
-            padding: 12px;
+            padding: clamp(8px, 1.5vw, 12px);
             border-bottom: 1px solid #374151;
             text-align: left;
+            font-size: clamp(12px, 1.5vw, 15px);
         }
 
         th {
             color: #fbbf24;
             cursor: pointer;
             user-select: none;
+            white-space: nowrap;
         }
 
         th:hover {
@@ -54,7 +92,7 @@
         }
 
         .sort-pfeil {
-            margin-left: 6px;
+            margin-left: 4px;
             color: white;
         }
 
@@ -68,9 +106,31 @@
             font-weight: bold;
         }
 
-        .fehler { color: #f87171; }
+        .fehler {
+            color: #f87171;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+
+            .karte {
+                padding: 10px;
+            }
+
+            th, td {
+                padding: 9px 6px;
+                font-size: 12px;
+            }
+
+            .suche {
+                max-width: 100%;
+            }
+        }
     </style>
 </head>
+
 <body>
 
 <div class="zeitstempel" id="zeitstempel">
@@ -82,24 +142,35 @@
 
 <div class="karte">
     <h2>Gespeicherte Truhen</h2>
+
+    <input
+        type="text"
+        id="spielersuche"
+        class="suche"
+        placeholder="Spieler suchen ..."
+        oninput="zeigeSpieler()"
+    >
+
     <p id="status">Daten werden geladen ...</p>
 
-    <table>
-        <thead>
-            <tr>
-                <th onclick="sortiere('name')">
-                    Player <span class="sort-pfeil" id="pfeil-name">▼</span>
-                </th>
-                <th onclick="sortiere('anzahl')">
-                    Chests <span class="sort-pfeil" id="pfeil-anzahl">▼</span>
-                </th>
-                <th onclick="sortiere('punkte')">
-                    Total Points <span class="sort-pfeil" id="pfeil-punkte">▼</span>
-                </th>
-            </tr>
-        </thead>
-        <tbody id="truhen"></tbody>
-    </table>
+    <div class="tabellen-container">
+        <table>
+            <thead>
+                <tr>
+                    <th onclick="sortiere('name')">
+                        Player <span class="sort-pfeil" id="pfeil-name"></span>
+                    </th>
+                    <th onclick="sortiere('anzahl')">
+                        Chests <span class="sort-pfeil" id="pfeil-anzahl"></span>
+                    </th>
+                    <th onclick="sortiere('punkte')">
+                        Total Points <span class="sort-pfeil" id="pfeil-punkte">▼</span>
+                    </th>
+                </tr>
+            </thead>
+            <tbody id="truhen"></tbody>
+        </table>
+    </div>
 </div>
 
 <script>
@@ -111,10 +182,8 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_KEY
 );
 
-// Standardsortierung
 let sortSpalte = "punkte";
 let sortRichtung = "desc";
-
 let spielerDaten = [];
 
 function sortiere(spalte) {
@@ -130,9 +199,16 @@ function sortiere(spalte) {
 
 function zeigeSpieler() {
     const tabelle = document.getElementById("truhen");
+    const suchtext = document.getElementById("spielersuche")
+        .value.trim().toLowerCase();
+
     tabelle.innerHTML = "";
 
-    const sortierteDaten = [...spielerDaten].sort((a, b) => {
+    const gefilterteDaten = spielerDaten.filter(spieler =>
+        spieler.name.toLowerCase().includes(suchtext)
+    );
+
+    const sortierteDaten = [...gefilterteDaten].sort((a, b) => {
         let vergleich;
 
         if (sortSpalte === "name") {
@@ -156,25 +232,28 @@ function zeigeSpieler() {
         zeile.appendChild(anzahlZelle);
 
         const punkteZelle = document.createElement("td");
-        punkteZelle.textContent = spieler.punkte.toLocaleString("de-DE");
+        punkteZelle.textContent =
+            spieler.punkte.toLocaleString("de-DE");
 
-        if (spieler.punkte < 5000) {
-            punkteZelle.className = "punkte-rot";
-        } else {
-            punkteZelle.className = "punkte-gruen";
-        }
+        punkteZelle.className =
+            spieler.punkte < 5000
+                ? "punkte-rot"
+                : "punkte-gruen";
 
         zeile.appendChild(punkteZelle);
         tabelle.appendChild(zeile);
     });
 
-    // Sortierpfeile aktualisieren
     ["name", "anzahl", "punkte"].forEach(spalte => {
         document.getElementById("pfeil-" + spalte).textContent =
             sortSpalte === spalte
                 ? (sortRichtung === "asc" ? "▲" : "▼")
                 : "";
     });
+
+    document.getElementById("status").textContent =
+        gefilterteDaten.length + " von " +
+        spielerDaten.length + " Spielern angezeigt";
 }
 
 async function ladeTruhen() {
@@ -232,11 +311,9 @@ async function ladeTruhen() {
 
     zeigeSpieler();
 
-    status.textContent =
-        spielerDaten.length +
-        " Spieler gefunden | " +
-        data.length +
-        " Truhen insgesamt";
+    if (spielerDaten.length === 0) {
+        status.textContent = "Noch keine Spieler gefunden";
+    }
 }
 
 ladeTruhen();
@@ -246,3 +323,4 @@ setInterval(ladeTruhen, 30000);
 
 </body>
 </html>
+
