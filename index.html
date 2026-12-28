@@ -43,7 +43,20 @@
             text-align: left;
         }
 
-        th { color: #fbbf24; }
+        th {
+            color: #fbbf24;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        th:hover {
+            color: white;
+        }
+
+        .sort-pfeil {
+            margin-left: 6px;
+            color: white;
+        }
 
         .punkte-rot {
             color: #f87171;
@@ -74,9 +87,15 @@
     <table>
         <thead>
             <tr>
-                <th>Player</th>
-                <th>Chests</th>
-                <th>Total Points</th>
+                <th onclick="sortiere('name')">
+                    Player <span class="sort-pfeil" id="pfeil-name"></span>
+                </th>
+                <th onclick="sortiere('anzahl')">
+                    Chests <span class="sort-pfeil" id="pfeil-anzahl"></span>
+                </th>
+                <th onclick="sortiere('punkte')">
+                    Total Points <span class="sort-pfeil" id="pfeil-punkte">▼</span>
+                </th>
             </tr>
         </thead>
         <tbody id="truhen"></tbody>
@@ -85,16 +104,81 @@
 
 <script>
 const SUPABASE_URL = "https://zggxmyunajwpbvzpbuek.supabase.co";
-const SUPABASE_KEY = "sb_publishable_1sMTPXODS5ITDE1v4c97MQ_DOut9fQD";
+const SUPABASE_KEY = "DEIN_BISHERIGER_PUBLISHABLE_KEY";
 
 const supabaseClient = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY
 );
 
+// Standardsortierung
+let sortSpalte = "punkte";
+let sortRichtung = "desc";
+
+let spielerDaten = [];
+
+function sortiere(spalte) {
+    if (sortSpalte === spalte) {
+        sortRichtung = sortRichtung === "asc" ? "desc" : "asc";
+    } else {
+        sortSpalte = spalte;
+        sortRichtung = "asc";
+    }
+
+    zeigeSpieler();
+}
+
+function zeigeSpieler() {
+    const tabelle = document.getElementById("truhen");
+    tabelle.innerHTML = "";
+
+    const sortierteDaten = [...spielerDaten].sort((a, b) => {
+        let vergleich;
+
+        if (sortSpalte === "name") {
+            vergleich = a.name.localeCompare(b.name, "de");
+        } else {
+            vergleich = a[sortSpalte] - b[sortSpalte];
+        }
+
+        return sortRichtung === "asc" ? vergleich : -vergleich;
+    });
+
+    sortierteDaten.forEach(spieler => {
+        const zeile = document.createElement("tr");
+
+        const spielerZelle = document.createElement("td");
+        spielerZelle.textContent = spieler.name;
+        zeile.appendChild(spielerZelle);
+
+        const anzahlZelle = document.createElement("td");
+        anzahlZelle.textContent = spieler.anzahl;
+        zeile.appendChild(anzahlZelle);
+
+        const punkteZelle = document.createElement("td");
+        punkteZelle.textContent = spieler.punkte.toLocaleString("de-DE");
+
+        if (spieler.punkte < 5000) {
+            punkteZelle.className = "punkte-rot";
+        } else {
+            punkteZelle.className = "punkte-gruen";
+        }
+
+        zeile.appendChild(punkteZelle);
+        tabelle.appendChild(zeile);
+    });
+
+    // Sortierpfeile aktualisieren
+    ["name", "anzahl", "punkte"].forEach(spalte => {
+        document.getElementById("pfeil-" + spalte).textContent =
+            sortSpalte === spalte
+                ? (sortRichtung === "asc" ? "▲" : "▼")
+                : "";
+    });
+}
+
 async function ladeTruhen() {
     const status = document.getElementById("status");
-    const tabelle = document.getElementById("truhen");
     const zeitstempel = document.getElementById("zeitstempel");
 
     const { data, error } = await supabaseClient
@@ -117,9 +201,6 @@ async function ladeTruhen() {
         return;
     }
 
-    tabelle.innerHTML = "";
-
-    // Letzte Speicherung anzeigen
     if (data.length > 0 && data[0].recorded_at) {
         const datum = new Date(data[0].recorded_at);
 
@@ -130,7 +211,6 @@ async function ladeTruhen() {
         zeitstempel.textContent = "Noch keine Speicherung";
     }
 
-    // Spieler zusammenfassen
     const spielerUebersicht = {};
 
     data.forEach(truhe => {
@@ -138,6 +218,7 @@ async function ladeTruhen() {
 
         if (!spielerUebersicht[name]) {
             spielerUebersicht[name] = {
+                name: name,
                 anzahl: 0,
                 punkte: 0
             };
@@ -147,37 +228,12 @@ async function ladeTruhen() {
         spielerUebersicht[name].punkte += Number(truhe.points) || 0;
     });
 
-    // Spieler anzeigen
-    Object.entries(spielerUebersicht)
-        .sort((a, b) => b[1].punkte - a[1].punkte)
-        .forEach(([name, werte]) => {
+    spielerDaten = Object.values(spielerUebersicht);
 
-            const zeile = document.createElement("tr");
-
-            const spielerZelle = document.createElement("td");
-            spielerZelle.textContent = name;
-            zeile.appendChild(spielerZelle);
-
-            const anzahlZelle = document.createElement("td");
-            anzahlZelle.textContent = werte.anzahl;
-            zeile.appendChild(anzahlZelle);
-
-            const punkteZelle = document.createElement("td");
-            punkteZelle.textContent = werte.punkte.toLocaleString("de-DE");
-
-            if (werte.punkte < 5000) {
-                punkteZelle.className = "punkte-rot";
-            } else {
-                punkteZelle.className = "punkte-gruen";
-            }
-
-            zeile.appendChild(punkteZelle);
-
-            tabelle.appendChild(zeile);
-        });
+    zeigeSpieler();
 
     status.textContent =
-        Object.keys(spielerUebersicht).length +
+        spielerDaten.length +
         " Spieler gefunden | " +
         data.length +
         " Truhen insgesamt";
@@ -185,9 +241,7 @@ async function ladeTruhen() {
 
 ladeTruhen();
 
-// Dashboard alle 30 Sekunden aktualisieren
 setInterval(ladeTruhen, 30000);
-
 </script>
 
 </body>
