@@ -165,7 +165,7 @@ async function ladeTruhen() {
             const punkteZelle = document.createElement("td");
             punkteZelle.textContent = werte.punkte.toLocaleString("de-DE");
 
-            if (werte.punkte < 10000) {
+            if (werte.punkte < 5000) {
                 punkteZelle.className = "punkte-rot";
             } else {
                 punkteZelle.className = "punkte-gruen";
