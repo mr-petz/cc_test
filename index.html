@@ -160,6 +160,28 @@
                 max-width: 100%;
             }
         }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+        
+        .tab-button {
+            padding: 10px 18px;
+            border: 1px solid #4b5563;
+            border-radius: 8px;
+            background: #374151;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .tab-button.aktiv {
+            background: #fbbf24;
+            color: #111827;
+            font-weight: bold;
+        }
     </style>
 </head>
 
@@ -173,6 +195,23 @@
 </p>
 
 <div class="karte">
+    <div class="tabs">
+        <button
+            class="tab-button aktiv"
+            id="tab-gesamt"
+            onclick="wechselTab('gesamt')"
+        >
+            Gesamt
+        </button>
+    
+        <button
+            class="tab-button"
+            id="tab-woche"
+            onclick="wechselTab('woche')"
+        >
+            Vergangene Woche
+        </button>
+    </div>
     <input
         type="text"
         id="spielersuche"
@@ -214,7 +253,93 @@ const supabaseClient = window.supabase.createClient(
 
 let sortSpalte = "punkte";
 let sortRichtung = "desc";
+let alleTruhen = [];
+let aktiverTab = "gesamt";
 let spielerDaten = [];
+
+function wechselTab(tab) {
+    aktiverTab = tab;
+
+    document.getElementById("tab-gesamt").classList.toggle(
+        "aktiv",
+        tab === "gesamt"
+    );
+
+    document.getElementById("tab-woche").classList.toggle(
+        "aktiv",
+        tab === "woche"
+    );
+
+    baueSpielerUebersicht();
+}
+
+function baueSpielerUebersicht() {
+    let gefilterteTruhen = alleTruhen;
+
+    if (aktiverTab === "woche") {
+        const { start, ende } = wochenGrenzen();
+
+        gefilterteTruhen = alleTruhen.filter(truhe => {
+            const zeit = new Date(truhe.recorded_at);
+            return zeit >= start && zeit < ende;
+        });
+    }
+
+    const spielerUebersicht = {};
+
+    gefilterteTruhen.forEach(truhe => {
+        const name = truhe.players?.player_name || "Unbekannt";
+
+        if (!spielerUebersicht[name]) {
+            spielerUebersicht[name] = {
+                name: name,
+                anzahl: 0,
+                punkte: 0
+            };
+        }
+
+        spielerUebersicht[name].anzahl += 1;
+        spielerUebersicht[name].punkte += Number(truhe.points) || 0;
+    });
+
+    spielerDaten = Object.values(spielerUebersicht);
+    zeigeSpieler();
+
+    if (spielerDaten.length === 0) {
+        document.getElementById("status").textContent =
+            "Für diesen Zeitraum wurden keine Truhen gefunden";
+    }
+}
+
+function wochenGrenzen() {
+    const jetzt = new Date();
+
+    // Wochenwechsel: Sonntag um 17:00 UTC
+    // Das entspricht 18:00 Uhr im Winter und 19:00 Uhr im Sommer.
+    const grenzeHeute = new Date(Date.UTC(
+        jetzt.getUTCFullYear(),
+        jetzt.getUTCMonth(),
+        jetzt.getUTCDate(),
+        17, 0, 0, 0
+    ));
+
+    const letzteGrenze = new Date(grenzeHeute);
+    letzteGrenze.setUTCDate(
+        letzteGrenze.getUTCDate() - jetzt.getUTCDay()
+    );
+
+    if (jetzt < letzteGrenze) {
+        letzteGrenze.setUTCDate(letzteGrenze.getUTCDate() - 7);
+    }
+
+    const vorherigeGrenze = new Date(letzteGrenze);
+    vorherigeGrenze.setUTCDate(vorherigeGrenze.getUTCDate() - 7);
+
+    return {
+        start: vorherigeGrenze,
+        ende: letzteGrenze
+    };
+}
 
 function sortiere(spalte) {
     if (sortSpalte === spalte) {
@@ -337,13 +462,8 @@ async function ladeTruhen() {
         spielerUebersicht[name].punkte += Number(truhe.points) || 0;
     });
 
-    spielerDaten = Object.values(spielerUebersicht);
-
-    zeigeSpieler();
-
-    if (spielerDaten.length === 0) {
-        status.textContent = "Noch keine Spieler gefunden";
-    }
+    alleTruhen = data;
+    baueSpielerUebersicht();
 }
 
 ladeTruhen();
