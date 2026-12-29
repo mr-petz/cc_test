@@ -294,6 +294,7 @@ function baueSpielerUebersicht() {
         console.log("Wochenende:", ende.toISOString());
         console.log("Erster Datensatz:", alleTruhen[0]?.recorded_at);
         console.log("Geladene Datensätze:", alleTruhen.length);
+        console.log("Ältester Datensatz:", alleTruhen[alleTruhen.length - 1]?.recorded_at);
         gefilterteTruhen = alleTruhen.filter(truhe => {
             const zeit = new Date(truhe.recorded_at);
     
