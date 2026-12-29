@@ -356,6 +356,10 @@ function wochenGrenzen() {
         start: vorherigeGrenze,
         ende: letzteGrenze
     };
+    console.log("Wochenbeginn:", start.toISOString());
+    console.log("Wochenende:", ende.toISOString());
+    console.log("Erster Datensatz:", alleTruhen[0]?.recorded_at);
+    console.log("Geladene Datensätze:", alleTruhen.length);
 }
 
 function sortiere(spalte) {
