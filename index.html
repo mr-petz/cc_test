@@ -197,7 +197,7 @@
 <div class="karte">
     <div class="tabs">
         <button
-            class="tab-button aktiv"
+            class="tab-button"
             id="tab-gesamt"
             onclick="wechselTab('gesamt')"
         >
@@ -210,6 +210,13 @@
             onclick="wechselTab('woche')"
         >
             Vergangene Woche
+        </button>
+        <button
+            class="tab-button aktiv"
+            id="tab-aktuell"
+            onclick="wechselTab('aktuell')"
+        >
+            Aktuelle Woche
         </button>
     </div>
     <input
@@ -270,18 +277,28 @@ function wechselTab(tab) {
         tab === "woche"
     );
 
+    document.getElementById("tab-aktuell").classList.toggle(
+        "aktiv",
+        tab === "aktuell"
+    );
+
     baueSpielerUebersicht();
 }
 
 function baueSpielerUebersicht() {
     let gefilterteTruhen = alleTruhen;
 
-    if (aktiverTab === "woche") {
+    if (aktiverTab === "woche" || aktiverTab === "aktuell") {
         const { start, ende } = wochenGrenzen();
-
+    
         gefilterteTruhen = alleTruhen.filter(truhe => {
             const zeit = new Date(truhe.recorded_at);
-            return zeit >= start && zeit < ende;
+    
+            if (aktiverTab === "woche") {
+                return zeit >= start && zeit < ende;
+            }
+    
+            return zeit >= ende;
         });
     }
 
