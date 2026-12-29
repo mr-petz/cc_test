@@ -448,7 +448,7 @@ async function ladeTruhen() {
                 player_name
             )
         `)
-        .order("recorded_at", { ascending: false });
+        .order("recorded_at", { ascending: false }).range(0, 9999);
 
     if (error) {
         status.textContent = "Fehler: " + error.message;
