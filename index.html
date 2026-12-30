@@ -437,7 +437,7 @@ async function ladeTruhen() {
     const zeitstempel = document.getElementById("zeitstempel");
 
     const { data, error } = await supabaseClient
-        .from("chest_records")
+        .from("chest_records_RPL")
         .select(`
             id,
             chest_type,
