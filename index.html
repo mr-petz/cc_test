@@ -309,7 +309,7 @@ function baueSpielerUebersicht() {
     const spielerUebersicht = {};
 
     gefilterteTruhen.forEach(truhe => {
-        const name = truhe.players?.player_name || "Unbekannt";
+        const name = truhe.players_RPL?.player_name || "Unbekannt";
 
         if (!spielerUebersicht[name]) {
             spielerUebersicht[name] = {
@@ -444,7 +444,7 @@ async function ladeTruhen() {
             source,
             points,
             recorded_at,
-            players (
+            players_RPL (
                 player_name
             )
         `)
